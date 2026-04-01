@@ -34,6 +34,7 @@ public class ix_command implements CommandExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String s, String[] strings) {
 
+        /*
         if (Itemex.itemex_stats) {
             // CommandUsageCounts
             String full_command = String.join(" ", strings);
@@ -52,6 +53,7 @@ public class ix_command implements CommandExecutor {
                 Itemex.commandUsageCounts.clear();
             // CommandUsageCounts END
         }
+        */
 
 
         if (command.getName().equalsIgnoreCase("ix")) {
@@ -136,7 +138,7 @@ public class ix_command implements CommandExecutor {
                         } else {
                             //create buy order
                             p.sendMessage(Itemex.language.getString("buy_best_sellorder_price") + Itemex.getPlugin().mtop.get(item_json).get_top_sellorder_prices()[0]);
-                            reply_command = reply_command + create_order(p, item_json, Itemex.getPlugin().mtop.get(item_json).get_top_sellorder_prices()[0], 1, "buy", "market");
+                            create_order(p, item_json, Itemex.getPlugin().mtop.get(item_json).get_top_sellorder_prices()[0], 1, "buy", "market");
                         }
 
                     } // end ix buy
@@ -204,7 +206,7 @@ public class ix_command implements CommandExecutor {
                         }
 
                         if (buy_order_ok && price >= 0 && strings[3].equals("limit")) {
-                            reply_command = reply_command + create_order(p, item_json, price, amount, "buy", strings[3]);
+                            create_order(p, item_json, price, amount, "buy", strings[3]);
                         } else if (strings[3].equals("market")) {
                             if (!Itemex.admin_function && Itemex.getPlugin().mtop.get(item_json).get_top_sellorder_prices()[0] == 0) {
                                 TextComponent message = new TextComponent(ChatColor.RED + Itemex.language.getString("buy_no_sellorders_to_buy") + ChatColor.WHITE + itemid + "\n" + ChatColor.BLUE + ChatColor.MAGIC + "X" + ChatColor.BLUE + "-> (" + ChatColor.GOLD + Itemex.language.getString("click_here") + ChatColor.BLUE + ") " + Itemex.language.getString("buy_you_can_create") + ChatColor.GREEN + Itemex.language.getString("buy_order") + ChatColor.BLUE + Itemex.language.getString("with") + ": /ix buy " + itemid + " " + amount + " limit");
@@ -214,7 +216,7 @@ public class ix_command implements CommandExecutor {
                                 //create buy order
                                 p.sendMessage(Itemex.language.getString("buy_best_sellorder_price") + Itemex.getPlugin().mtop.get(item_json).get_top_sellorder_prices()[0]);
                                 if (strings.length >= 5 && strings[4].equals("confirm")) {
-                                    reply_command = reply_command + create_order(p, item_json, Itemex.getPlugin().mtop.get(item_json).get_top_sellorder_prices()[0], amount, "buy", "market");
+                                    create_order(p, item_json, Itemex.getPlugin().mtop.get(item_json).get_top_sellorder_prices()[0], amount, "buy", "market");
                                 } else {
                                     TopOrders topo = Itemex.getPlugin().mtop.get(item_json);
                                     List<sh.ome.itemex.RAM.Order> sell_orders = topo.get_top_sell(Itemex.admin_function);
@@ -304,7 +306,7 @@ public class ix_command implements CommandExecutor {
                                 p.spigot().sendMessage(message);
                             } else {
                                 // create_sell_order(p, itemid, 1, orders[first_buy_order].price); //replaced with create order
-                                reply_command = reply_command + create_order(p, item_json, Itemex.getPlugin().mtop.get(item_json).get_top_buyorder_prices()[3], 1, "sell", "market");
+                                create_order(p, item_json, Itemex.getPlugin().mtop.get(item_json).get_top_buyorder_prices()[3], 1, "sell", "market");
                             }
                         } else {
                             if (isnt_damaged)
@@ -384,7 +386,7 @@ public class ix_command implements CommandExecutor {
                                 p.sendMessage("damaged or not supported item");
                             } else if (item_found) {
                                 if (sell_order_ok && price >= 0 && strings[3].equals("limit"))
-                                    reply_command = reply_command + create_order(p, item_json, price, sellorder.amount, "sell", strings[3]);
+                                    create_order(p, item_json, price, sellorder.amount, "sell", strings[3]);
                                 else {
                                     //getLogger().info("# DEBUG SELL market order");
                                     if (!Itemex.admin_function && Itemex.getPlugin().mtop.get(item_json).get_top_buyorder_prices()[0] == 0) {
@@ -395,7 +397,7 @@ public class ix_command implements CommandExecutor {
                                         //create buy order
                                         p.sendMessage(Itemex.language.getString("buy_best_sellorder_price") + Itemex.getPlugin().mtop.get(item_json).get_top_sellorder_prices()[0]);
                                         if (strings.length >= 5 && strings[4].equals("confirm")) {
-                                            reply_command = reply_command + create_order(p, item_json, Itemex.getPlugin().mtop.get(item_json).get_top_buyorder_prices()[3], sellorder.amount, "sell", "market");
+                                            create_order(p, item_json, Itemex.getPlugin().mtop.get(item_json).get_top_buyorder_prices()[3], sellorder.amount, "sell", "market");
                                         } else {
 
                                             TopOrders topo = Itemex.getPlugin().mtop.get(item_json);
@@ -995,7 +997,11 @@ public class ix_command implements CommandExecutor {
 
                     // /ix withdraw <itemid> <amount>
                     else if (strings.length == 3) {
-                        p.sendMessage( withdraw(strings[1], strings[2], p) ); // itemid, amount, Player
+                        String itemid = strings[1];
+                        if (itemid.equalsIgnoreCase("scute") && Material.getMaterial("TURTLE_SCUTE") != null) {
+                            itemid = "TURTLE_SCUTE";
+                        }
+                        reply_command = withdraw(itemid, strings[2], p); // itemid, amount, Player
                     }
 
                     else {
@@ -1287,7 +1293,7 @@ public class ix_command implements CommandExecutor {
         sqliteDb.Payout[] payouts = sqliteDb.getPayout(p.getUniqueId().toString());
         for (sqliteDb.Payout payout : payouts) {
             if(payout.itemid.equals(item_json))
-                available_items = payout.amount;
+                available_items += payout.amount;
         }
 
         if (amount.equals("max")) {
@@ -1312,12 +1318,21 @@ public class ix_command implements CommandExecutor {
             reply = Itemex.language.getString("no_space") + " you can withdraw max: " + available_items + "(available_items)";
             item_amount = available_items; // Adjust the item_amount to the available items
         }
+
+        int remaining_to_withdraw = item_amount;
         for (sqliteDb.Payout payout : payouts) {
-            if(payout.itemid.equals(item_json)) {
-                sqliteDb.updatePayout(p.getUniqueId().toString(), item_json, item_amount);
-                for(int i = 0; i < item_amount; i++) {
-                    p.getPlayer().getInventory().addItem( constructItem(item_json, 1)); // give buyer good from payout
+            if(payout.itemid.equals(item_json) && remaining_to_withdraw > 0) {
+                int amount_from_this_payout = Math.min(payout.amount, remaining_to_withdraw);
+                sqliteDb.updatePayout(p.getUniqueId().toString(), item_json, amount_from_this_payout);
+                int items_to_add = amount_from_this_payout;
+                while (items_to_add > 0) {
+                    int stackSize = Math.min(items_to_add, 64);
+                    p.getPlayer().getInventory().addItem( constructItem(item_json, stackSize)); // give buyer good from payout
+                    items_to_add -= stackSize;
                 }
+                remaining_to_withdraw -= amount_from_this_payout;
+                if (!reply.isEmpty()) reply += "\n";
+                reply += ChatColor.GREEN + "Withdrawn " + amount_from_this_payout + " " + get_meta(item_json);
             }
         }
         return reply;
